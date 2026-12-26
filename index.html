@@ -77,14 +77,19 @@ function leave(){if(net){const n=net;net=null;n.peer&&n.peer.destroy();save()}}
 function fail(txt){leave();scr('<h2>Jogar online</h2><p>'+txt+'</p>');item('Voltar',home)}
 function lib(ok){if(window.mqtt)return ok();const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';e.onload=ok;e.onerror=()=>fail('Não foi possível carregar o modo online. Confira a internet.');document.head.append(e)}
 // Conexão por servidor intermediário (MQTT): funciona mesmo quando a rede bloqueia conexão direta
-const rid=()=>Math.random().toString(36).slice(2,10),TP='bolaxbola-v3/';
+const rid=()=>Math.random().toString(36).slice(2,10),TP='bolaxbola-v4/';
 class Emitter{constructor(){this.h={}}on(e,f){(this.h[e]=this.h[e]||[]).push(f)}once(e,f){const g=a=>{this.h[e]=this.h[e].filter(q=>q!=g);f(a)};this.on(e,g)}emit(e,a){(this.h[e]||[]).slice().forEach(f=>f(a))}}
 class Con extends Emitter{constructor(p,to,cid){super();this.p=p;this.to=to;this.cid=cid;this.open=false;p.cons[cid]=this;p.cl.subscribe(TP+'x/'+to)}
 send(d){this.p.pub(this.to,{t:'data',cid:this.cid,d})}
 close(){if(this.dead)return;this.p.pub(this.to,{t:'bye',cid:this.cid});this.end()}
 end(){if(this.dead)return;this.dead=true;this.open=false;clearInterval(this.iv);delete this.p.cons[this.cid];this.emit('close')}}
-class Peer extends Emitter{constructor(id){super();this.id=id||rid()+rid();this.cons={};this.open=false;this.destroyed=false;
-const cl=this.cl=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'bxb_'+rid()+rid(),connectTimeout:10000,will:{topic:TP+'x/'+this.id,payload:'fim',qos:0}});
+// Servidores públicos. O primeiro caractere do código da sala indica qual foi usado.
+const SRV=[['EMQX','wss://broker.emqx.io:8084/mqtt'],['HiveMQ','wss://broker.hivemq.com:8884/mqtt'],['Mosquitto','wss://test.mosquitto.org:8081/mqtt']];
+function measure(url){return new Promise(res=>{const id=TP+'ping/'+rid()+rid(),cl=mqtt.connect(url,{clientId:'bxbp_'+rid()+rid(),connectTimeout:4000,reconnectPeriod:0}),times=[];let sent,done=false;
+const end=()=>{if(done)return;done=true;clearTimeout(limit);cl.end(true);times.sort((a,b)=>a-b);res(times.length>=3?Math.round(times[times.length>>1]):Infinity)},limit=setTimeout(end,5000),go=()=>{sent=Date.now();cl.publish(id,'p')};
+cl.on('connect',()=>cl.subscribe(id,go));cl.on('message',()=>{times.push(Date.now()-sent);times.length<5?go():end()});cl.on('error',end)})}
+class Peer extends Emitter{constructor(id,srv=0){super();this.id=id||rid()+rid();this.cons={};this.open=false;this.destroyed=false;
+const cl=this.cl=mqtt.connect(SRV[srv][1],{clientId:'bxb_'+rid()+rid(),connectTimeout:10000,will:{topic:TP+'x/'+this.id,payload:'fim',qos:0}});
 cl.on('connect',()=>cl.subscribe(TP+this.id,()=>{if(!this.open){this.open=true;this.emit('open',this.id)}}));
 cl.on('error',()=>this.emit('error',{type:'network'}));
 cl.on('message',(topic,raw)=>{if(this.destroyed)return;
@@ -113,7 +118,7 @@ pz.onclick=()=>{if(state=='fight'&&!net)pause(!paused)};
 function thumb(cv,k,i){const main=x;x=cv.getContext('2d');face({k,x:80,y:80,hits:0},i,true);x=main}
 const scr=h=>{menu.innerHTML=h;menu.hidden=false;game.hidden=true};
 function item(label,fn,host=menu){const e=document.createElement('button');e.innerHTML=label;e.onclick=fn;host.append(e);return e}
-function home(){seats=[];score=[];demo=null;game.className='';leave();reset();state='menu';pause(false);scr('<h1>Bola<br>x Bola</h1><div class="vs"><canvas width="160" height="160"></canvas>VS<canvas width="160" height="160"></canvas></div>');const v=menu.querySelectorAll('canvas'),p=[...T.keys()].sort(()=>rnd(1)-.5);v.forEach((e,i)=>thumb(e,p[i],i));item('Jogar contra a CPU',()=>{two=false;start()}).className='go';item('2 jogadores no mesmo aparelho',()=>{two=true;start()});item('Jogar online',online);const fm=()=>'Formato: '+(three?'1v1v1':'1v1'),fb=item(fm(),()=>{three=!three;fb.textContent=fm()});const md=()=>'Modo: '+(draft?'3 bolas por rodada':'todas as bolas'),mb=item(md(),()=>{draft=!draft;mb.textContent=md()});item('Meu perfil',profile);item('Amigos',friends);item('Galeria de bolas',gallery);item('Como jogar',how);item('Configurações',settings);const ver=document.createElement('small');ver.textContent='Versão 6';menu.append(ver)}
+function home(){attempt++;seats=[];score=[];demo=null;game.className='';leave();reset();state='menu';pause(false);scr('<h1>Bola<br>x Bola</h1><div class="vs"><canvas width="160" height="160"></canvas>VS<canvas width="160" height="160"></canvas></div>');const v=menu.querySelectorAll('canvas'),p=[...T.keys()].sort(()=>rnd(1)-.5);v.forEach((e,i)=>thumb(e,p[i],i));item('Jogar contra a CPU',()=>{two=false;start()}).className='go';item('2 jogadores no mesmo aparelho',()=>{two=true;start()});item('Jogar online',online);const fm=()=>'Formato: '+(three?'1v1v1':'1v1'),fb=item(fm(),()=>{three=!three;fb.textContent=fm()});const md=()=>'Modo: '+(draft?'3 bolas por rodada':'todas as bolas'),mb=item(md(),()=>{draft=!draft;mb.textContent=md()});item('Meu perfil',profile);item('Amigos',friends);item('Galeria de bolas',gallery);item('Como jogar',how);item('Configurações',settings);const ver=document.createElement('small');ver.textContent='Versão 7';menu.append(ver)}
 function how(){scr('<h2>Como jogar</h2><p>Escolha uma bola. Arraste na arena para mirar e solte para lançar.</p><p>Depois as bolas lutam sozinhas. Quem zerar a vida perde um coração.</p><p>Após 2 minutos, as duas começam a perder vida.</p>');item('Voltar',home)}
 function grid(title,fn,list){scr('<h2>'+title+'</h2><div class="grid"></div>');const g=menu.lastChild;T.forEach((t,k)=>{if(list&&!list.includes(k))return;const e=item('<canvas width="160" height="160"></canvas><b>'+t.n+'</b><div class="hp"><i style="width:'+(t.hp||100)/1.8+'%"></i></div><small><i>“'+t.q+'”</i></small><small>Vida '+(t.hp||100)+'. '+t.d+'</small>',()=>fn&&fn(k),g);e.style.setProperty('--k',t.c);thumb(e.firstChild,k,0)})}
 let demo=null,dt0=0;
@@ -202,9 +207,9 @@ persona(k);
 if(b.ice){circ(0,0,R,'#bdefff99')}x.restore();
 if(!icon)text(Math.ceil(b.hp),b.x,b.y+(k==6?4:30),28);if(!icon)text(T[k].n,b.x,Math.max(14,b.y-R-14),20)}
 const calm=typeof matchMedia=='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-const DEF={vol:2,speed:1,lives:1,shake:calm?0:1,flash:calm?0:1,trail:1,nums:1};
+const DEF={srv:0,vol:2,speed:1,lives:1,shake:calm?0:1,flash:calm?0:1,trail:1,nums:1};
 let cfg={...DEF};try{Object.assign(cfg,JSON.parse(localStorage.getItem('bxb-cfg')))}catch(e){}
-const OPT=[['vol','Volume',['Mudo','Baixo','Médio','Alto'],[0,1,2,3]],['speed','Velocidade da luta',['Lenta','Normal','Rápida','Turbo'],[.7,1,1.35,1.8]],['lives','Vidas por partida',['1','3','5'],[0,1,2]],['shake','Tremor de tela',['Não','Sim'],[0,1]],['flash','Clarões',['Não','Sim'],[0,1]],['trail','Rastro das bolas',['Não','Sim'],[0,1]],['nums','Números de dano',['Não','Sim'],[0,1]]];
+const OPT=[['srv','Servidor online',['Automático','EMQX','HiveMQ','Mosquitto'],[0,1,2,3]],['vol','Volume',['Mudo','Baixo','Médio','Alto'],[0,1,2,3]],['speed','Velocidade da luta',['Lenta','Normal','Rápida','Turbo'],[.7,1,1.35,1.8]],['lives','Vidas por partida',['1','3','5'],[0,1,2]],['shake','Tremor de tela',['Não','Sim'],[0,1]],['flash','Clarões',['Não','Sim'],[0,1]],['trail','Rastro das bolas',['Não','Sim'],[0,1]],['nums','Números de dano',['Não','Sim'],[0,1]]];
 function save(){best=[1,3,5][cfg.lives]||3;try{localStorage.setItem('bxb-cfg',JSON.stringify(cfg))}catch(e){}}
 function settings(){scr('<h2>Configurações</h2>');OPT.forEach(([k,label,names,vals])=>{const txt=()=>label+': '+(names[vals.indexOf(cfg[k])]||'?'),e=item(txt(),()=>{cfg[k]=vals[(vals.indexOf(cfg[k])+1)%vals.length];save();e.textContent=txt();beep(600,900,.1,'triangle',.12)})});item('Restaurar padrão',()=>{cfg={...DEF};save();settings()});item('Voltar',home).className='go'}
 let parts=[],waves=[],shake=0,flash=0,intro=0,loser=null;
@@ -311,8 +316,12 @@ y.clearRect(0,0,60,60);y.beginPath();y.arc(30,30,27,0,7);y.fillStyle=b?T[b.k].c:
 bar.parentNode.parentNode.querySelector('b').textContent=seats[i]?seats[i].name:'';bar.style.width=[g0,g1,g2][i].style.width=pc+'%';bar.style.background=pc>50?'#3ddc84':pc>25?'#ffc233':'#ff4d5e';[n0,n1,n2][i].textContent=b?T[b.k].n+' · '+Math.ceil(b.hp):'Sem bola'})}
 // sala
 function online(){scr('<h2>Jogar online</h2><p>Crie uma sala ou entre com o código.</p>');item('Criar sala',()=>connect(true)).className='go';const i=document.createElement('input');i.id='code';i.placeholder='Código da sala';i.maxLength=5;menu.append(i);item('Entrar na sala',()=>{const v=i.value.trim().toUpperCase();if(v.length==5)connect(false,v)});item('Voltar',home)}
-function connect(host,code,then){const given=code;scr('<p>Conectando...</p>');item('Cancelar',home);lib(()=>{leave();if(host&&!given)code=newId(5);
-const n=net={delay:350,host,code,cons:[],match:0,people:host?[{n:prof.name,watch:false}]:[],peer:host?new Peer('bxb-'+code):new Peer()};
+let attempt=0;
+function connect(host,code,then){scr('<p>Conectando...</p>');item('Cancelar',home);const mine=++attempt;lib(async()=>{let srv,ms;
+if(host){if(cfg.srv>0)srv=cfg.srv-1;else{scr('<p>Procurando o servidor mais rápido...</p>');item('Cancelar',home);const t=await Promise.all(SRV.map(v=>measure(v[1])));if(mine!=attempt)return;ms=Math.min(...t);srv=ms<Infinity?t.indexOf(ms):0}code=ABC[srv]+newId(4)}
+else srv=ABC.indexOf(code[0])%SRV.length;
+if(mine!=attempt)return;leave();
+const n=net={delay:350,srv,ms,host,code,cons:[],match:0,people:host?[{n:prof.name,watch:false}]:[],peer:host?new Peer('bxb-'+code,srv):new Peer(null,srv)};
 n.peer.on('error',e=>{if(net==n)fail(e.type=='peer-unavailable'?'Sala não encontrada. Confira o código.':'Falha na conexão (erro: '+e.type+').')});
 n.peer.on('open',()=>{if(net!=n)return;if(host){lobby();then&&then();return}const con=n.con=n.peer.connect('bxb-'+code);con.on('open',()=>con.send({hello:prof.name}));con.on('data',m=>{if(net==n)fromHost(m)});con.on('close',()=>{if(net==n)fail('A sala foi fechada.')})});
 if(host)n.peer.on('connection',con=>{if(n.cons.length>=12)return con.close();n.cons.push(con);con.on('data',m=>{if(net==n)fromGuest(con,m)});con.on('close',()=>{if(net==n)gone(con)})});
@@ -320,7 +329,7 @@ setTimeout(()=>{if(net==n&&(!n.peer.open||(!host&&!n.people.length)))fail('A sal
 function role(p){const i=net.people.filter(q=>!q.watch).indexOf(p);return p.watch||i>=(three?3:2)?'Espectador':'Jogador '+(i+1)}
 function info(){return{people:net.people.map(p=>({n:p.n,watch:p.watch,r:role(p)})),three,draft,best}}
 function lobby(){if(net.host){net.cons.forEach(c=>send({lobby:info(),you:net.people.findIndex(p=>p.con==c)},c));if(state!='menu'&&state!=null)return;showLobby(info(),0)}}
-function showLobby(d,my){state='menu';reset();scr('<h2>Sala '+esc(net.code)+'</h2><p>'+d.people.map(p=>esc(p.n)+': '+p.r).join('<br>')+'</p>');
+function showLobby(d,my){state='menu';reset();scr('<h2>Sala '+esc(net.code)+'</h2><small>Servidor: '+SRV[net.srv][0]+(net.ms<Infinity?' ('+net.ms+' ms)':'')+'</small><p>'+d.people.map(p=>esc(p.n)+': '+p.r).join('<br>')+'</p>');
 const watch=d.people[my]&&d.people[my].watch;
 item(watch?'Quero jogar':'Quero só assistir',()=>{if(net.host){net.people[0].watch=!watch;lobby()}else send({watch:!watch})});
 if(net.host){item('Formato: '+(three?'1v1v1':'1v1'),()=>{three=!three;lobby()});item('Bolas: '+(draft?'3 por rodada':'todas'),()=>{draft=!draft;lobby()});item('Vitórias para ganhar: '+best,()=>{best=best==5?1:best+2;lobby()});item('Começar partida',()=>{net.spd=cfg.speed;start()}).className='go'}
