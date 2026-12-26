@@ -78,9 +78,10 @@ function lib(ok){if(window.Peer)return ok();const e=document.createElement('scri
 function online(){scr('<h2>Jogar online</h2><p>Um jogador cria a sala e passa o código para o outro.</p>');item('Criar sala',()=>connect(true)).className='go';const i=document.createElement('input');i.id='code';i.placeholder='Código da sala';i.maxLength=5;menu.append(i);item('Entrar na sala',()=>{const v=i.value.trim().toUpperCase();if(v.length==5)connect(false,v)});item('Voltar',home)}
 function connect(host,code){const given=code;scr('<p>Conectando...</p>');item('Cancelar',home);lib(()=>{leave();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';if(host&&!given)code=Array.from({length:5},()=>A[rnd(A.length)|0]).join('');
 const n=net={host,peer:host?new Peer('bxb-'+code):new Peer()};
-n.peer.on('error',()=>{if(net==n)fail('Falha na conexão. Confira o código e tente de novo.')});
+n.peer.on('error',e=>{if(net==n)fail(e.type=='peer-unavailable'?'Sala não encontrada. Confira o código e se quem criou ainda está na tela de espera.':'Falha na conexão (erro: '+e.type+').')});
 const wire=con=>{n.con=con;con.on('data',m=>{if(net==n)receive(m)});con.on('close',()=>{if(net==n)fail('O outro jogador saiu.')});con.on('open',()=>{if(host){two=true;send({go:1,draft,best,spd:cfg.speed});n.spd=cfg.speed;start()}})};
-n.peer.on('open',()=>{if(net!=n)return;if(host){scr('<h2>Código da sala</h2><h1>'+code+'</h1><p>Esperando o outro jogador...</p>');item('Cancelar',home)}else wire(n.peer.connect('bxb-'+code,{reliable:true}))});
+n.peer.on('open',()=>{if(net!=n)return;if(host){scr('<h2>Código da sala</h2><h1>'+code+'</h1><p>Esperando o outro jogador...</p>');item('Cancelar',home)}else{wire(n.peer.connect('bxb-'+code,{reliable:true}));setTimeout(()=>{if(net==n&&!(n.con&&n.con.open))fail('A sala não respondeu (tempo esgotado). A rede pode estar bloqueando: tente os dois no mesmo Wi-Fi.')},15000)}});
+setTimeout(()=>{if(net==n&&!n.peer.open)fail('Sem resposta do servidor de conexão. Confira a internet e tente de novo.')},15000);
 if(host)n.peer.on('connection',c=>{if(n.con)return c.close();wire(c)})})}
 function netPick(){const mine=net.host?0:1;grid('Jogador '+(mine+1)+' (você), escolha',k=>{net.pk[mine]=k;send({pick:k});scr('<p>Esperando o outro jogador escolher...</p>');item('Sair',home);both()},trio());item('Sair',home)}
 function both(){const[a,b]=net.pk;if(a==null||b==null)return;me=ball(a,150);foe=ball(b,450);ready();turn=net.host?0:1;msg.textContent='Você é o Jogador '+(turn+1)+': arraste e solte para mirar'}
