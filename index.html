@@ -76,7 +76,7 @@ function leave(){if(net){const n=net;net=null;n.peer&&n.peer.destroy();save()}}
 function fail(txt){leave();scr('<h2>Jogar online</h2><p>'+txt+'</p>');item('Voltar',home)}
 function lib(ok){if(window.mqtt)return ok();const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';e.onload=ok;e.onerror=()=>fail('Não foi possível carregar o modo online. Confira a internet.');document.head.append(e)}
 // Conexão por servidor intermediário (MQTT): funciona mesmo quando a rede bloqueia conexão direta
-const rid=()=>Math.random().toString(36).slice(2,10),TP='bolaxbola-v2/';
+const rid=()=>Math.random().toString(36).slice(2,10),TP='bolaxbola-v3/';
 class Emitter{constructor(){this.h={}}on(e,f){(this.h[e]=this.h[e]||[]).push(f)}once(e,f){const g=a=>{this.h[e]=this.h[e].filter(q=>q!=g);f(a)};this.on(e,g)}emit(e,a){(this.h[e]||[]).slice().forEach(f=>f(a))}}
 class Con extends Emitter{constructor(p,to,cid){super();this.p=p;this.to=to;this.cid=cid;this.open=false;p.cons[cid]=this;p.cl.subscribe(TP+'x/'+to)}
 send(d){this.p.pub(this.to,{t:'data',cid:this.cid,d})}
@@ -115,7 +115,7 @@ pz.onclick=()=>{if(state=='fight'&&!net)pause(!paused)};
 function thumb(cv,k,i){const main=x;x=cv.getContext('2d');face({k,x:80,y:80,hits:0},i,true);x=main}
 const scr=h=>{menu.innerHTML=h;menu.hidden=false;game.hidden=true};
 function item(label,fn,host=menu){const e=document.createElement('button');e.innerHTML=label;e.onclick=fn;host.append(e);return e}
-function home(){seats=[];score=[];demo=null;game.className='';leave();reset();state='menu';pause(false);scr('<h1>Bola<br>x Bola</h1><div class="vs"><canvas width="160" height="160"></canvas>VS<canvas width="160" height="160"></canvas></div>');const v=menu.querySelectorAll('canvas'),p=[...T.keys()].sort(()=>rnd(1)-.5);v.forEach((e,i)=>thumb(e,p[i],i));item('Jogar contra a CPU',()=>{two=false;start()}).className='go';item('2 jogadores no mesmo aparelho',()=>{two=true;start()});item('Jogar online',online);const fm=()=>'Formato: '+(three?'1v1v1':'1v1'),fb=item(fm(),()=>{three=!three;fb.textContent=fm()});const md=()=>'Modo: '+(draft?'3 bolas por rodada':'todas as bolas'),mb=item(md(),()=>{draft=!draft;mb.textContent=md()});item('Meu perfil',profile);item('Amigos',friends);item('Galeria de bolas',gallery);item('Como jogar',how);item('Configurações',settings)}
+function home(){seats=[];score=[];demo=null;game.className='';leave();reset();state='menu';pause(false);scr('<h1>Bola<br>x Bola</h1><div class="vs"><canvas width="160" height="160"></canvas>VS<canvas width="160" height="160"></canvas></div>');const v=menu.querySelectorAll('canvas'),p=[...T.keys()].sort(()=>rnd(1)-.5);v.forEach((e,i)=>thumb(e,p[i],i));item('Jogar contra a CPU',()=>{two=false;start()}).className='go';item('2 jogadores no mesmo aparelho',()=>{two=true;start()});item('Jogar online',online);const fm=()=>'Formato: '+(three?'1v1v1':'1v1'),fb=item(fm(),()=>{three=!three;fb.textContent=fm()});const md=()=>'Modo: '+(draft?'3 bolas por rodada':'todas as bolas'),mb=item(md(),()=>{draft=!draft;mb.textContent=md()});item('Meu perfil',profile);item('Amigos',friends);item('Galeria de bolas',gallery);item('Como jogar',how);item('Configurações',settings);const ver=document.createElement('small');ver.textContent='Versão 3';menu.append(ver)}
 function how(){scr('<h2>Como jogar</h2><p>Escolha uma bola. Arraste na arena para mirar e solte para lançar.</p><p>Depois as bolas lutam sozinhas. Quem zerar a vida perde um coração.</p><p>Após 2 minutos, as duas começam a perder vida.</p>');item('Voltar',home)}
 function grid(title,fn,list){scr('<h2>'+title+'</h2><div class="grid"></div>');const g=menu.lastChild;T.forEach((t,k)=>{if(list&&!list.includes(k))return;const e=item('<canvas width="160" height="160"></canvas><b>'+t.n+'</b><div class="hp"><i style="width:'+(t.hp||100)/1.8+'%"></i></div><small><i>“'+t.q+'”</i></small><small>Vida '+(t.hp||100)+'. '+t.d+'</small>',()=>fn&&fn(k),g);e.style.setProperty('--k',t.c);thumb(e.firstChild,k,0)})}
 let demo=null,dt0=0;
@@ -354,12 +354,13 @@ tiles=new Map(s.tl.map(([k,i])=>[k,bs[i]]));shots=s.sh.map(([x,y,a])=>({x,y,a}))
 if(s.st=='aim'||s.st=='wait'){if(playing>=0&&s.need[playing]&&sent!=s.key){if(state!='aim'){state='aim';turn=playing;aim=[300,300];msg.textContent='Você é o Jogador '+(playing+1)+': arraste e solte para mirar'}}else{state='wait';msg.textContent=playing>=0?'Esperando os outros mirarem...':'Você está assistindo.'}return}
 if(s.st=='intro'&&state!='intro'&&state!='fight'){state='intro';intro=1.8}else if(s.st!='intro'){if(s.st=='end'&&score.some(v=>v>=best)&&counted!=s.key){counted=s.key;record(playing,score.findIndex(v=>v>=best))}state=s.st}
 if(s.st!='intro')msg.textContent=s.msg+(playing<0?' (assistindo)':'')}
-let last=0,hb=0;function loop(n){const dt=Math.min((n-last)/1000,.03)||0;last=n;
+let last=0;function loop(n){const dt=Math.min((n-last)/1000,.03)||0;last=n;update(dt);if(!game.hidden)draw(dt);requestAnimationFrame(loop)}
+function update(dt){
 if(client()){if(state=='fight')bs.forEach(b=>{b.x=Math.min(600-R,Math.max(R,b.x+b.vx*dt*net.spd));b.y=Math.min(600-R,Math.max(R,b.y+b.vy*dt*net.spd))})}
 else if(net){if(state=='fight'){acc+=dt*net.spd;while(acc>=1/60&&state=='fight'){step(1/60);acc-=1/60}}
 if((sync+=dt)>.08){sync=0;if(['aim','wait','intro','fight','end'].includes(state)&&bs.length)snap()}}
 else if(state=='fight'&&!paused)step(dt*cfg.speed);
-if(demo!=null&&(dt0+=dt)>9)demoRun(demo);if(!game.hidden)draw(dt);requestAnimationFrame(loop)}
+if(demo!=null&&(dt0+=dt)>9)demoRun(demo)}
 // convites
 let asking=0;
 function presence(){if(pres&&!pres.destroyed)return;lib0(()=>{if(pres&&!pres.destroyed)return;pres=new Peer('bxbu-'+prof.id);pres.on('inv',invited);pres.on('ack',()=>{if(asking){clearInterval(asking);asking=0;note('Convite entregue! Esperando seu amigo entrar na sala.')}})})}
@@ -368,5 +369,8 @@ if(net||m.room==invited.last)return;invited.last=m.room;clearTimeout(toast.tm);t
 item('Aceitar',()=>{toast.hidden=true;demo=null;game.className='';connect(false,m.room)},toast);item('Recusar',()=>toast.hidden=true,toast)}
 function challenge(id){const room=newId(5);connect(true,room);presence();clearInterval(asking);let n=0;
 asking=setInterval(()=>{if(++n>30||!net){clearInterval(asking);asking=0;if(net)note('Sem resposta. Seu amigo precisa estar com o jogo aberto e atualizado, na tela.')}else if(pres&&pres.open)pres.pub('bxbu-'+id,{t:'inv',room,from:prof.id,name:prof.name})},1000)}
+// O navegador pausa a animação em segundo plano: o dono da sala continua a luta por um temporizador separado
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'])));let prev=0;
+w.onmessage=()=>{const n=performance.now();if(net&&net.host&&n-last>200){const d=Math.min((n-(prev||n-50))/1000,.1);update(d);if(!game.hidden)draw(d)}prev=n}}catch(e){}
 save();keep();home();presence();requestAnimationFrame(loop);
 </script></body></html>
