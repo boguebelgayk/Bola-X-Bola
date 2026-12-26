@@ -74,7 +74,7 @@ let net=null,acc=0,sync=0;
 function send(m){if(net&&net.con&&net.con.open)net.con.send(m)}
 function leave(){if(net){const n=net;net=null;n.peer&&n.peer.destroy();save()}}
 function fail(txt){leave();scr('<h2>Jogar online</h2><p>'+txt+'</p>');item('Voltar',home)}
-function lib(ok){if(window.Peer)return ok();const e=document.createElement('script');e.src='https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js';e.onload=ok;e.onerror=()=>fail('Não foi possível carregar o modo online. Confira a internet.');document.head.append(e)}
+function lib(ok){if(window.mqtt)return ok();const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';e.onload=ok;e.onerror=()=>fail('Não foi possível carregar o modo online. Confira a internet.');document.head.append(e)}
 function online(){scr('<h2>Jogar online</h2><p>Um jogador cria a sala e passa o código para o outro.</p>');item('Criar sala',()=>connect(true)).className='go';const i=document.createElement('input');i.id='code';i.placeholder='Código da sala';i.maxLength=5;menu.append(i);item('Entrar na sala',()=>{const v=i.value.trim().toUpperCase();if(v.length==5)connect(false,v)});item('Voltar',home)}
 function connect(host,code){const given=code;scr('<p>Conectando...</p>');item('Cancelar',home);lib(()=>{leave();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';if(host&&!given)code=Array.from({length:5},()=>A[rnd(A.length)|0]).join('');
 const n=net={host,peer:host?new Peer('bxb-'+code):new Peer()};
@@ -93,12 +93,32 @@ if(m.s&&state=='fight')[me,foe].forEach((b,i)=>Object.assign(b,m.s[i]))
 if(m.end!=null&&!net.host){const b=m.end?foe:me;state='fight';b.reborn=true;net.ko=true;hurt(b,999,true)}
 if(m.next){round++;choose()}if(m.again)start()}
 function netEnd(l,over){if(net.host){send({end:l==foe?1:0});btns([[over?'Jogar de novo':'Próxima rodada',()=>{if(over){send({again:1});start()}else{send({next:1});round++;choose()}}],['Sair',home]])}else{btns([['Sair',home]]);msg.textContent+=' Aguarde o Jogador 1.'}}
+// Conexão por servidor intermediário (MQTT): funciona mesmo quando a rede bloqueia conexão direta
+const rid=()=>Math.random().toString(36).slice(2,10),TP='bolaxbola-v2/';
+class Emitter{constructor(){this.h={}}on(e,f){(this.h[e]=this.h[e]||[]).push(f)}once(e,f){const g=a=>{this.h[e]=this.h[e].filter(q=>q!=g);f(a)};this.on(e,g)}emit(e,a){(this.h[e]||[]).slice().forEach(f=>f(a))}}
+class Con extends Emitter{constructor(p,to,cid){super();this.p=p;this.to=to;this.cid=cid;this.open=false;p.cons[cid]=this;p.cl.subscribe(TP+'x/'+to)}
+send(d){this.p.pub(this.to,{t:'data',cid:this.cid,d})}
+close(){if(this.dead)return;this.p.pub(this.to,{t:'bye',cid:this.cid});this.end()}
+end(){if(this.dead)return;this.dead=true;this.open=false;clearInterval(this.iv);delete this.p.cons[this.cid];this.emit('close')}}
+class Peer extends Emitter{constructor(id){super();this.id=id||rid()+rid();this.cons={};this.open=false;this.destroyed=false;
+const cl=this.cl=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'bxb_'+rid()+rid(),connectTimeout:10000,will:{topic:TP+'x/'+this.id,payload:'fim',qos:0}});
+cl.on('connect',()=>cl.subscribe(TP+this.id,()=>{if(!this.open){this.open=true;this.emit('open',this.id)}}));
+cl.on('error',()=>this.emit('error',{type:'network'}));
+cl.on('message',(topic,raw)=>{if(this.destroyed)return;
+if(topic!=TP+this.id){const who=topic.slice((TP+'x/').length);Object.values(this.cons).forEach(c=>{if(c.to==who)c.end()});return}
+let m;try{m=JSON.parse(raw)}catch(e){return}let c=this.cons[m.cid];
+if(m.t=='hello'){if(!c){c=new Con(this,m.from,m.cid);this.emit('connection',c);if(c.dead)return;c.open=true;this.pub(m.from,{t:'ok',cid:m.cid});c.emit('open')}else this.pub(m.from,{t:'ok',cid:m.cid})}
+else if(!c)return;else if(m.t=='ok'){if(!c.open){clearInterval(c.iv);c.open=true;c.emit('open')}}else if(m.t=='data')c.emit('data',m.d);else if(m.t=='bye')c.end()})}
+pub(to,m){this.cl.publish(TP+to,JSON.stringify(m))}
+connect(to){const c=new Con(this,to,rid());let n=0;const hi=()=>{if(++n>8){clearInterval(c.iv);delete this.cons[c.cid];return this.emit('error',{type:'peer-unavailable'})}this.pub(to,{t:'hello',from:this.id,cid:c.cid})};c.iv=setInterval(hi,1000);hi();return c}
+reconnect(){}
+destroy(){Object.values(this.cons).forEach(c=>{c.h={};c.close()});this.destroyed=true;this.cl.end()}}
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newId=n=>Array.from({length:n},()=>ABC[Math.random()*ABC.length|0]).join('');
 let prof={name:'Jogador',av:0,id:newId(8),w:0,l:0,friends:[]},pres=null;
 try{Object.assign(prof,JSON.parse(localStorage.getItem('bxb-prof')))}catch(e){}
 const keep=()=>{try{localStorage.setItem('bxb-prof',JSON.stringify(prof))}catch(e){}};
 function presence(){if(pres&&!pres.destroyed)return;lib0(()=>{if(pres&&!pres.destroyed)return;pres=new Peer('bxbu-'+prof.id);pres.on('error',e=>{if(e.type=='peer-unavailable')note('Esse amigo não está com o jogo aberto.')});pres.on('disconnected',()=>setTimeout(()=>pres.destroyed||pres.reconnect(),3000));pres.on('connection',c=>c.on('data',invited))})}
-function lib0(ok){if(window.Peer)return ok();const e=document.createElement('script');e.src='https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js';e.onload=ok;document.head.append(e)}
+function lib0(ok){if(window.mqtt)return ok();const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';e.onload=ok;document.head.append(e)}
 function note(txt){toast.textContent=txt;toast.hidden=false;clearTimeout(toast.tm);toast.tm=setTimeout(()=>toast.hidden=true,4000)}
 function invited(m){const ok=v=>typeof v=='string'&&/^[A-Z2-9]{5,8}$/.test(v);if(!m||!ok(m.room)||!ok(m.from)||net||state!='menu')return;const name=String(m.name).slice(0,16);
 toast.textContent=name+' te desafiou! ';toast.hidden=false;clearTimeout(toast.tm);item('Aceitar',()=>{toast.hidden=true;demo=null;game.className='';connect(false,m.room)},toast);item('Recusar',()=>toast.hidden=true,toast)}
