@@ -79,13 +79,13 @@ function online(){scr('<h2>Jogar online</h2><p>Um jogador cria a sala e passa o 
 function connect(host,code){const given=code;scr('<p>Conectando...</p>');item('Cancelar',home);lib(()=>{leave();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';if(host&&!given)code=Array.from({length:5},()=>A[rnd(A.length)|0]).join('');
 const n=net={host,peer:host?new Peer('bxb-'+code):new Peer()};
 n.peer.on('error',()=>{if(net==n)fail('Falha na conexão. Confira o código e tente de novo.')});
-const wire=con=>{n.con=con;con.on('data',m=>{if(net==n)receive(m)});con.on('close',()=>{if(net==n)fail('O outro jogador saiu.')});con.on('open',()=>{if(host){two=true;send({go:1,best,spd:cfg.speed});n.spd=cfg.speed;start()}})};
+const wire=con=>{n.con=con;con.on('data',m=>{if(net==n)receive(m)});con.on('close',()=>{if(net==n)fail('O outro jogador saiu.')});con.on('open',()=>{if(host){two=true;send({go:1,draft,best,spd:cfg.speed});n.spd=cfg.speed;start()}})};
 n.peer.on('open',()=>{if(net!=n)return;if(host){scr('<h2>Código da sala</h2><h1>'+code+'</h1><p>Esperando o outro jogador...</p>');item('Cancelar',home)}else wire(n.peer.connect('bxb-'+code,{reliable:true}))});
 if(host)n.peer.on('connection',c=>{if(n.con)return c.close();wire(c)})})}
-function netPick(){const mine=net.host?0:1;grid('Jogador '+(mine+1)+' (você), escolha',k=>{net.pk[mine]=k;send({pick:k});scr('<p>Esperando o outro jogador escolher...</p>');item('Sair',home);both()});item('Sair',home)}
+function netPick(){const mine=net.host?0:1;grid('Jogador '+(mine+1)+' (você), escolha',k=>{net.pk[mine]=k;send({pick:k});scr('<p>Esperando o outro jogador escolher...</p>');item('Sair',home);both()},trio());item('Sair',home)}
 function both(){const[a,b]=net.pk;if(a==null||b==null)return;me=ball(a,150);foe=ball(b,450);ready();turn=net.host?0:1;msg.textContent='Você é o Jogador '+(turn+1)+': arraste e solte para mirar'}
 function shoot(){const[a,b]=net.am;if(!a||!b)return;launch(me,a);launch(foe,b);state='intro';t=0;acc=0;intro=1.8;noise(.4,800,.5)}
-function receive(m){if(m.go){two=true;best=m.best;net.spd=m.spd;start()}
+function receive(m){if(m.go){two=true;draft=!!m.draft;best=m.best;net.spd=m.spd;start()}
 if(m.pick!=null){net.pk[net.host?1:0]=m.pick;both()}
 if(m.aim){net.am[net.host?1:0]=m.aim;shoot()}
 if(m.s&&state=='fight')[me,foe].forEach((b,i)=>Object.assign(b,m.s[i]))
@@ -107,6 +107,8 @@ item('Trocar avatar',()=>{prof.av=(prof.av+1)%T.length;keep();profile()});item('
 function friends(){presence();scr('<h2>Amigos</h2><p>Seu código de amigo: <b></b></p><input id="fn" maxlength="16" placeholder="Nome do amigo"><input id="fc" maxlength="8" placeholder="Código do amigo">');menu.children[1].lastChild.textContent=prof.id;const n=menu.children[2],c=menu.children[3];
 item('Adicionar amigo',()=>{const id=c.value.trim().toUpperCase();if(!/^[A-Z2-9]{8}$/.test(id)||id==prof.id)return note('Confira o código: são 8 letras ou números.');if(!prof.friends.some(f=>f.id==id))prof.friends.push({id,name:n.value.trim()||id});keep();friends()});
 prof.friends.forEach((f,k)=>{const d=document.createElement('div');d.className='row';const b=document.createElement('b');b.textContent=f.name;d.append(b);item('Desafiar',()=>challenge(f.id),d);item('Remover',()=>{prof.friends.splice(k,1);keep();friends()},d);menu.append(d)});item('Voltar',home)}
+let draft=false;
+function trio(){if(!draft)return;return[...T.keys()].sort(()=>Math.random()-.5).slice(0,3)}
 let two=false,best=3,turn=0,paused=false,bt;
 function banner(txt,keep){ban.textContent=txt;ban.className='on';clearTimeout(bt);if(!keep)bt=setTimeout(()=>ban.className='',1100)}
 function pause(v){paused=v;pz.textContent=v?'▶️':'⏸️';if(v)banner('Pausado',true);else ban.className=''}
@@ -114,9 +116,9 @@ pz.onclick=()=>{if(state=='fight'&&!net)pause(!paused)};
 function thumb(cv,k,i){const main=x;x=cv.getContext('2d');face({k,x:80,y:80,hits:0},i,true);x=main}
 const scr=h=>{menu.innerHTML=h;menu.hidden=false;game.hidden=true};
 function item(label,fn,host=menu){const e=document.createElement('button');e.innerHTML=label;e.onclick=fn;host.append(e);return e}
-function home(){demo=null;game.className='';leave();state='menu';pause(false);scr('<h1>Bola<br>x Bola</h1><div class="vs"><canvas width="160" height="160"></canvas>VS<canvas width="160" height="160"></canvas></div>');const v=menu.querySelectorAll('canvas'),p=[...T.keys()].sort(()=>rnd(1)-.5);v.forEach((e,i)=>thumb(e,p[i],i));item('Jogar contra a CPU',()=>{two=false;start()}).className='go';item('2 jogadores no mesmo aparelho',()=>{two=true;start()});item('Jogar online',online);item('Meu perfil',profile);item('Amigos',friends);item('Galeria de bolas',gallery);item('Como jogar',how);item('Configurações',settings)}
+function home(){demo=null;game.className='';leave();state='menu';pause(false);scr('<h1>Bola<br>x Bola</h1><div class="vs"><canvas width="160" height="160"></canvas>VS<canvas width="160" height="160"></canvas></div>');const v=menu.querySelectorAll('canvas'),p=[...T.keys()].sort(()=>rnd(1)-.5);v.forEach((e,i)=>thumb(e,p[i],i));item('Jogar contra a CPU',()=>{two=false;start()}).className='go';item('2 jogadores no mesmo aparelho',()=>{two=true;start()});item('Jogar online',online);const md=()=>'Modo: '+(draft?'3 bolas por rodada':'todas as bolas'),mb=item(md(),()=>{draft=!draft;mb.textContent=md()});item('Meu perfil',profile);item('Amigos',friends);item('Galeria de bolas',gallery);item('Como jogar',how);item('Configurações',settings)}
 function how(){scr('<h2>Como jogar</h2><p>Escolha uma bola. Arraste na arena para mirar e solte para lançar.</p><p>Depois as bolas lutam sozinhas. Quem zerar a vida perde um coração.</p><p>Após 2 minutos, as duas começam a perder vida.</p>');item('Voltar',home)}
-function grid(title,fn){scr('<h2>'+title+'</h2><div class="grid"></div>');const g=menu.lastChild;T.forEach((t,k)=>{const e=item('<canvas width="160" height="160"></canvas><b>'+t.n+'</b><div class="hp"><i style="width:'+(t.hp||100)/1.8+'%"></i></div><small><i>“'+t.q+'”</i></small><small>Vida '+(t.hp||100)+'. '+t.d+'</small>',()=>fn&&fn(k),g);e.style.setProperty('--k',t.c);thumb(e.firstChild,k,0)})}
+function grid(title,fn,list){scr('<h2>'+title+'</h2><div class="grid"></div>');const g=menu.lastChild;T.forEach((t,k)=>{if(list&&!list.includes(k))return;const e=item('<canvas width="160" height="160"></canvas><b>'+t.n+'</b><div class="hp"><i style="width:'+(t.hp||100)/1.8+'%"></i></div><small><i>“'+t.q+'”</i></small><small>Vida '+(t.hp||100)+'. '+t.d+'</small>',()=>fn&&fn(k),g);e.style.setProperty('--k',t.c);thumb(e.firstChild,k,0)})}
 let demo=null,dt0=0;
 function demoRun(k){demo=k;me=ball(k,150);foe=ball(0,450);foe.p=[];foe.dummy=true;foe.hp=foe.max=999;lives=[1,1];round=1;tiles=new Map;shots=[];bombs=[];rays=[];holes=[];pops=[];parts=[];waves=[];loser=null;pause(false);ban.className='';launch(me,[420,230]);launch(foe,[180,260]);state='fight';t=0;dt0=0}
 function showDemo(k){scr('<h2></h2><p></p>');menu.firstChild.textContent=T[k].n;menu.children[1].textContent=T[k].d;item('Voltar à galeria',()=>{demo=null;gallery()});game.hidden=false;game.className='demo';demoRun(k);scrollTo(0,0)}
@@ -124,7 +126,7 @@ function gallery(){state='menu';game.className='';grid('Galeria: toque para ver 
 function start(){lives=[best,best];round=1;choose()}
 function choose(){state='pick';loser=null;parts=[];waves=[];shake=flash=0;me=foe=null;tiles=new Map;shots=[];if(net){net.pk=[null,null];net.am=[null,null];net.ko=false}bombs=[];rays=[];holes=[];pops=[];t=0;pick(0)}
 function pick(p){if(net)return netPick();const done=k=>{if(p==0){me=ball(k,150);if(two)return pick(1);foe=ball(rnd(T.length)|0,450)}else foe=ball(k,450);ready()};
-grid(two?'Jogador '+(p+1)+', escolha sua bola':'Escolha sua bola',done);item('Sortear',()=>done(rnd(T.length)|0));item('Menu principal',home)}
+const l=trio();grid(two?'Jogador '+(p+1)+', escolha sua bola':'Escolha sua bola',done,l);item('Sortear',()=>done(l?l[rnd(3)|0]:rnd(T.length)|0));item('Menu principal',home)}
 function ready(){pause(false);banner('Rodada '+round);menu.hidden=true;game.hidden=false;state='aim';turn=0;aim=[300,200];ui.innerHTML='';item('Menu principal',home,ui);msg.textContent=(two?'Jogador 1: a':'A')+'rraste e solte para mirar'}
 function launch(b,p){const a=Math.atan2(p[1]-b.y,p[0]-b.x);b.vx=Math.cos(a)*330;b.vy=Math.sin(a)*330}
 const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*600/r.height]};
