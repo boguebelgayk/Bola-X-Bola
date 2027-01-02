@@ -52,6 +52,21 @@ kbd{border:2px solid #5468c4;border-radius:6px;padding:2px 8px;background:var(--
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg{display:flex;gap:4px}.seg button{flex:1;padding:8px 2px;font-size:13px}.seg button.on_{background:#ffc233;color:#111a3a}
 .slots{display:grid;grid-template-columns:1fr 1fr;gap:10px}.slot{border:3px solid;border-radius:14px;padding:10px 6px;text-align:center;min-width:0}.slot i{display:block;width:46px;height:46px;line-height:46px;margin:0 auto 6px;border-radius:50%;font-style:normal;font-size:22px;color:#fff;border:3px solid #111a3a}.slot b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slot.vazio{border-style:dashed;opacity:.65}.slot.vazio i{color:var(--tx)}
 .on .row button{width:auto;flex:none}.startbar{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--bg);padding:6px 0}
+/* mesma cara do menu online em todas as telas */
+#menu>h2{background:linear-gradient(135deg,#2b3a78,#6b2a8a);color:#ffc233;border:3px solid #111a3a;border-radius:18px;padding:14px;margin:6px 0 16px;box-shadow:0 5px 0 #111a3a;font-size:28px}
+#menu>h2::before{content:'● BOLA X BOLA';display:block;font:700 11px 'Trebuchet MS',sans-serif;letter-spacing:2px;color:#9cf7c0;margin-bottom:2px}
+#menu>p,#menu>label{background:var(--card);border:3px solid #111a3a;border-radius:14px;padding:10px 14px;margin:12px 0;box-shadow:0 4px 0 #111a3a;text-align:left}
+#menu button,#menu>div>button{border:3px solid #111a3a;border-radius:14px}#menu>button{display:block;width:100%;min-height:48px;margin:12px 0}
+#menu input:not([type=range]):not([type=color]){box-sizing:border-box;border:3px solid #111a3a;border-radius:14px;background:var(--card);color:var(--tx);font:inherit;min-height:48px;padding:10px 12px;width:100%}
+.grid button{border-radius:16px!important;border-top-width:10px!important;border-top-color:var(--k)!important;background:linear-gradient(170deg,color-mix(in srgb,var(--k) 32%,var(--card)),var(--card) 62%)!important}
+.tabs{background:var(--card);border:3px solid #111a3a;border-radius:16px;padding:6px;box-shadow:0 4px 0 #111a3a}
+#menu>.row{background:var(--card);border:3px solid #111a3a;border-radius:14px;padding:8px 10px;box-shadow:0 4px 0 #111a3a}
+.onhero h1{font-size:44px;margin:4px 0;line-height:1}.onhero .vs{margin:6px 0 0}.onhero .vs span{color:#fff}.onhero .vs:not(.n3):not(.n4) canvas{width:104px;height:104px}
+.on .duo button,.on .seg button{margin:4px 0}.tiles button{min-height:78px;font-size:15px}.tiles button[data-i]::before{content:attr(data-i);display:block;font-size:26px;margin-bottom:2px}
+.on .go[data-i]::before{content:attr(data-i);margin-right:8px}
+.list button{display:flex;align-items:center;text-align:left;gap:10px}.list button::before{content:attr(data-i)}.list button::after{content:'›';margin-left:auto;font-size:24px}
+.ver{display:block;text-align:center;opacity:.7}
+#menu[data-v=cfg]>button{display:flex;text-align:left;align-items:center}#menu[data-v=cfg]>button::after{content:'›';margin-left:auto;font-size:24px}#menu[data-v=cfg]>button.go{justify-content:center}#menu[data-v=cfg]>button.go::after{content:''}
 </style></head><body><main>
 <div id="toast" hidden role="status"></div>
 <div id="menu"></div><div id="game" hidden>
@@ -209,9 +224,22 @@ function banner(txt,keep){ban.textContent=txt;ban.className='on';clearTimeout(bt
 function pause(v){paused=v;pz.textContent=v?'▶️':'⏸️';if(v)banner('Pausado',true);else ban.className=''}
 pz.onclick=()=>{if(state=='fight'&&!net)pause(!paused)};
 function thumb(cv,k,i){const main=x;x=cv.getContext('2d');face({k,x:80,y:80,hits:0},i,true);x=main}
-const scr=h=>{menu.innerHTML=h;menu.hidden=false;game.hidden=true};
+const scr=h=>{menu.innerHTML=h;delete menu.dataset.v;menu.hidden=false;game.hidden=true};
 function item(label,fn,host=menu){const e=document.createElement('button');e.innerHTML=label;e.onclick=fn;host.append(e);return e}
-function home(){attempt++;seats=[];score=[];demo=null;game.className='';leave();reset();state='menu';pause(false);const cv='<canvas width="160" height="160"></canvas>',sides=fmt==3?[cv+cv,cv+cv]:Array(SIZE[fmt]).fill(cv);scr('<h1>Bola<br>x Bola</h1><div class="vs n'+SIZE[fmt]+'">'+sides.join('<span>VS</span>')+'</div>');const v=menu.querySelectorAll('canvas'),p=[...T.keys()].sort(()=>rnd(1)-.5);v.forEach((e,i)=>thumb(e,p[i],fmt==3?i>>1:i));item('Jogar contra a CPU',()=>{two=false;start()}).className='go';item('2 jogadores no mesmo aparelho',()=>{two=true;start()});item('Jogar online',online);const fm=()=>'Formato: '+FM[fmt],fb=item(fm(),()=>{fmt=(fmt+1)%4;home()});if(fmt==3)[0,1].forEach(i=>item((i?'Time do Jogador 2':'Meu time')+': '+TEAM[myTeam[i]],()=>{myTeam[i]^=1;home()}));const md=()=>'Modo: '+(draft?'3 bolas por rodada':'todas as bolas'),mb=item(md(),()=>{draft=!draft;mb.textContent=md()});item('Meu perfil',profile);item('Amigos',friends);item('Galeria de bolas',gallery);item('Personalizar bolas',room_);item('Como jogar',how);item('Atalhos do teclado',shortcuts);toggles(home);item('Configurações',settings);const ver=document.createElement('small');ver.textContent='Versão 45';menu.append(ver)}
+function home(){attempt++;seats=[];score=[];demo=null;game.className='';leave();reset();state='menu';pause(false);
+const cv='<canvas width="160" height="160"></canvas>',sides=fmt==3?[cv+cv,cv+cv]:Array(SIZE[fmt]).fill(cv);
+scr('<div class="on"><div class="onhero"><small>● ARENA DE BOLAS</small><h1>Bola x Bola</h1><div class="vs n'+SIZE[fmt]+'">'+sides.join('<span>VS</span>')+'</div></div></div>');
+const w=menu.firstElementChild,p=[...T.keys()].sort(()=>rnd(1)-.5);w.querySelectorAll('canvas').forEach((e,i)=>thumb(e,p[i],fmt==3?i>>1:i));
+const card=title=>{const s=document.createElement('section');s.className='card';if(title){const t=document.createElement('h3');t.textContent=title;s.append(t)}w.append(s);return s},row=(parent,cls)=>{const d=document.createElement('div');d.className=cls;parent.append(d);return d};
+const btn=(label,fn,box,icon)=>{const b=item(label,fn,box);if(icon)b.dataset.i=icon;return b};
+const play=card('Jogar');btn('Jogar contra a CPU',()=>{two=false;start()},play,'⚔️').className='go';const pd=row(play,'duo tiles');btn('2 jogadores',()=>{two=true;start()},pd,'🎮');btn('Jogar online',online,pd,'🌐');
+const m=card('Partida');const seg=row(m,'seg');FM.forEach((v,i)=>{const b=item(v,()=>{fmt=i;home()},seg);if(i==fmt)b.className='on_'});
+const md=()=>'Bolas: '+(draft?'3 por rodada':'todas'),mg=row(m,'duo'),mb=item(md(),()=>{draft=!draft;mb.textContent=md()},mg);
+item('Itens: '+(cfg.items?'sim':'não'),()=>{cfg.items=cfg.items?0:1;save();home()},mg);
+if(fmt==3){const t=row(m,'duo');[0,1].forEach(i=>item((i?'Time do J2':'Meu time')+': '+TEAM[myTeam[i]],()=>{myTeam[i]^=1;home()},t))}
+const col=row(card('Coleção e amigos'),'duo tiles');btn('Galeria de bolas',gallery,col,'📖');btn('Personalizar bolas',room_,col,'🎨');btn('Meu perfil',profile,col,'👤');btn('Amigos',friends,col,'👥');
+const h=row(card('Ajuda e ajustes'),'list');btn('Como jogar',how,h,'❓');btn('Atalhos do teclado',shortcuts,h,'⌨️');btn('Configurações',settings,h,'⚙️');
+const ver=document.createElement('small');ver.className='ver';ver.textContent='Versão 46';w.append(ver)}
 function how(){scr('<h2>Como jogar</h2><p>Escolha uma bola. Arraste na arena para mirar e solte para lançar.</p><p>Depois as bolas lutam sozinhas. Quem zerar a vida perde um coração.</p><p>Pegue itens: ❤ cura, 🛡 protege e ⚡ acelera. Algumas bolas têm um especial próprio (💥 na galeria): com a barra em 100%, ele é ativado sozinho.</p><p>Se os rivais caírem juntos ou o tempo de 2 minutos acabar, é empate. Em Configurações dá para trocar o empate por tempo pela morte súbita.</p>');item('Voltar',home)}
 function search_(g){const i=document.createElement('input');i.id='nm';i.placeholder='Buscar bola';i.setAttribute('aria-label','Buscar bola');i.oninput=()=>{const q=i.value.trim().toLowerCase();[...g.children].forEach(e=>e.hidden=!e.querySelector('b').textContent.toLowerCase().includes(q))};menu.insertBefore(i,g)}
 function grid(title,fn,list){scr('<h2>'+title+'</h2><div class="grid"></div>');const g=menu.lastChild;[...T.keys()].sort((a,b)=>nm(a).localeCompare(nm(b),'pt-BR')).forEach(k=>{const t=T[k];if(list&&!list.includes(k))return;const e=item('<canvas width="160" height="160"></canvas><b>'+esc(t.nm||dn(t))+'</b><div class="hp"><i style="width:'+(t.hp||100)/1.8+'%"></i></div><small><i>“'+t.q+'”</i></small><small>Vida '+(t.hp||100)+' · '+wName(t.n)+'. '+t.d+'</small>',()=>fn&&fn(k),g);e.style.setProperty('--k',t.c);thumb(e.firstChild,k,0)})}
@@ -454,7 +482,7 @@ const DEF={over:0,items:1,vol:2,speed:1,lives:1,shake:calm?0:1,flash:calm?0:1,tr
 let cfg={...DEF};try{Object.assign(cfg,JSON.parse(localStorage.getItem('bxb-cfg')))}catch(e){}
 const OPT=[['over','Fim do tempo',['Empate','Morte súbita'],[0,1]],['items','Itens na arena',['Não','Sim'],[0,1]],['vol','Volume',['Mudo','Baixo','Médio','Alto'],[0,1,2,3]],['speed','Velocidade da luta',['Lenta','Normal','Rápida','Turbo'],[.7,1,1.35,1.8]],['lives','Vidas por partida',['1','3','5'],[0,1,2]],['shake','Tremor de tela',['Não','Sim'],[0,1]],['flash','Clarões',['Não','Sim'],[0,1]],['trail','Rastro das bolas',['Não','Sim'],[0,1]],['nums','Números de dano',['Não','Sim'],[0,1]]];
 function save(){best=[1,3,5][cfg.lives]||3;try{localStorage.setItem('bxb-cfg',JSON.stringify(cfg))}catch(e){}}
-function settings(){scr('<h2>Configurações</h2>');OPT.forEach(([k,label,names,vals])=>{const txt=()=>label+': '+(names[vals.indexOf(cfg[k])]||'?'),e=item(txt(),()=>{cfg[k]=vals[(vals.indexOf(cfg[k])+1)%vals.length];save();e.textContent=txt();beep(600,900,.1,'triangle',.12)})});item('Restaurar padrão',()=>{cfg={...DEF};save();settings()});item('Voltar',home).className='go'}
+function settings(){scr('<h2>Configurações</h2>');menu.dataset.v='cfg';OPT.forEach(([k,label,names,vals])=>{const txt=()=>label+': '+(names[vals.indexOf(cfg[k])]||'?'),e=item(txt(),()=>{cfg[k]=vals[(vals.indexOf(cfg[k])+1)%vals.length];save();e.textContent=txt();beep(600,900,.1,'triangle',.12)})});item('Restaurar padrão',()=>{cfg={...DEF};save();settings()});item('Voltar',home).className='go'}
 let parts=[],waves=[],shake=0,flash=0,intro=0,loser=null;
 function burst(px,py,col,n,v){if(parts.length>120)return;n=Math.min(n,40);for(let i=0;i<n;i++){const a=rnd(6.29),q=v*(.3+rnd(.7));parts.push({x:px,y:py,vx:Math.cos(a)*q,vy:Math.sin(a)*q,l:.3+rnd(.5),c:i%3?col:'#fff'})}}
 function wave(px,py,col){waves.push({x:px,y:py,c:col,a:0})}
