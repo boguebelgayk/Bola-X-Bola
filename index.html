@@ -46,6 +46,12 @@ body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:trans
 .edtop.mini{display:flex;align-items:center;gap:10px}.edtop.mini canvas{width:96px}.edtop button.mini_{display:block;margin:6px auto;min-height:44px}#menu>div>button.fold{text-align:left}
 kbd{border:2px solid #5468c4;border-radius:6px;padding:2px 8px;background:var(--card);font:inherit}
 .stg{clear:both;margin-top:4px;font-size:12px;font-weight:700}.stg em{display:block;height:7px;background:#111a3a;border-radius:4px;overflow:hidden}.stg em i{display:block;height:100%;width:0;transition:width .2s}.stg[hidden]{display:none!important}
+.on{text-align:left}.onhero{text-align:center;background:linear-gradient(135deg,#2b3a78,#6b2a8a);color:#fff;border:3px solid #111a3a;border-radius:18px;padding:16px;box-shadow:0 5px 0 #111a3a;margin:6px 0 16px}.onhero h2{margin:4px 0;font-size:34px;color:#ffc233}.onhero>small{letter-spacing:2px;color:#9cf7c0}.onhero p{margin:6px 0 0}
+.on .card{background:var(--card);border:3px solid #111a3a;border-radius:16px;padding:12px 14px;margin:14px 0;box-shadow:0 5px 0 #111a3a}.on h3{margin:0 0 8px}.on button{width:100%;margin:6px 0;min-height:46px}.on button.go{background:#ffc233;color:#111a3a;font-size:22px}.on button:disabled{opacity:.45}
+#code{font-size:34px!important;letter-spacing:12px;font-family:monospace;font-weight:700}.code{display:flex;justify-content:center;gap:6px;margin:8px 0}.code b{background:#fff;color:#111a3a;border-radius:10px;width:46px;line-height:58px;font:700 34px monospace;box-shadow:0 4px 0 #111a3a}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg{display:flex;gap:4px}.seg button{flex:1;padding:8px 2px;font-size:13px}.seg button.on_{background:#ffc233;color:#111a3a}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:10px}.slot{border:3px solid;border-radius:14px;padding:10px 6px;text-align:center;min-width:0}.slot i{display:block;width:46px;height:46px;line-height:46px;margin:0 auto 6px;border-radius:50%;font-style:normal;font-size:22px;color:#fff;border:3px solid #111a3a}.slot b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slot.vazio{border-style:dashed;opacity:.65}.slot.vazio i{color:var(--tx)}
+.on .row button{width:auto;flex:none}.startbar{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--bg);padding:6px 0}
 </style></head><body><main>
 <div id="toast" hidden role="status"></div>
 <div id="menu"></div><div id="game" hidden>
@@ -205,7 +211,7 @@ pz.onclick=()=>{if(state=='fight'&&!net)pause(!paused)};
 function thumb(cv,k,i){const main=x;x=cv.getContext('2d');face({k,x:80,y:80,hits:0},i,true);x=main}
 const scr=h=>{menu.innerHTML=h;menu.hidden=false;game.hidden=true};
 function item(label,fn,host=menu){const e=document.createElement('button');e.innerHTML=label;e.onclick=fn;host.append(e);return e}
-function home(){attempt++;seats=[];score=[];demo=null;game.className='';leave();reset();state='menu';pause(false);const cv='<canvas width="160" height="160"></canvas>',sides=fmt==3?[cv+cv,cv+cv]:Array(SIZE[fmt]).fill(cv);scr('<h1>Bola<br>x Bola</h1><div class="vs n'+SIZE[fmt]+'">'+sides.join('<span>VS</span>')+'</div>');const v=menu.querySelectorAll('canvas'),p=[...T.keys()].sort(()=>rnd(1)-.5);v.forEach((e,i)=>thumb(e,p[i],fmt==3?i>>1:i));item('Jogar contra a CPU',()=>{two=false;start()}).className='go';item('2 jogadores no mesmo aparelho',()=>{two=true;start()});item('Jogar online',online);const fm=()=>'Formato: '+FM[fmt],fb=item(fm(),()=>{fmt=(fmt+1)%4;home()});if(fmt==3)[0,1].forEach(i=>item((i?'Time do Jogador 2':'Meu time')+': '+TEAM[myTeam[i]],()=>{myTeam[i]^=1;home()}));const md=()=>'Modo: '+(draft?'3 bolas por rodada':'todas as bolas'),mb=item(md(),()=>{draft=!draft;mb.textContent=md()});item('Meu perfil',profile);item('Amigos',friends);item('Galeria de bolas',gallery);item('Personalizar bolas',room_);item('Como jogar',how);item('Atalhos do teclado',shortcuts);toggles(home);item('Configurações',settings);const ver=document.createElement('small');ver.textContent='Versão 44';menu.append(ver)}
+function home(){attempt++;seats=[];score=[];demo=null;game.className='';leave();reset();state='menu';pause(false);const cv='<canvas width="160" height="160"></canvas>',sides=fmt==3?[cv+cv,cv+cv]:Array(SIZE[fmt]).fill(cv);scr('<h1>Bola<br>x Bola</h1><div class="vs n'+SIZE[fmt]+'">'+sides.join('<span>VS</span>')+'</div>');const v=menu.querySelectorAll('canvas'),p=[...T.keys()].sort(()=>rnd(1)-.5);v.forEach((e,i)=>thumb(e,p[i],fmt==3?i>>1:i));item('Jogar contra a CPU',()=>{two=false;start()}).className='go';item('2 jogadores no mesmo aparelho',()=>{two=true;start()});item('Jogar online',online);const fm=()=>'Formato: '+FM[fmt],fb=item(fm(),()=>{fmt=(fmt+1)%4;home()});if(fmt==3)[0,1].forEach(i=>item((i?'Time do Jogador 2':'Meu time')+': '+TEAM[myTeam[i]],()=>{myTeam[i]^=1;home()}));const md=()=>'Modo: '+(draft?'3 bolas por rodada':'todas as bolas'),mb=item(md(),()=>{draft=!draft;mb.textContent=md()});item('Meu perfil',profile);item('Amigos',friends);item('Galeria de bolas',gallery);item('Personalizar bolas',room_);item('Como jogar',how);item('Atalhos do teclado',shortcuts);toggles(home);item('Configurações',settings);const ver=document.createElement('small');ver.textContent='Versão 45';menu.append(ver)}
 function how(){scr('<h2>Como jogar</h2><p>Escolha uma bola. Arraste na arena para mirar e solte para lançar.</p><p>Depois as bolas lutam sozinhas. Quem zerar a vida perde um coração.</p><p>Pegue itens: ❤ cura, 🛡 protege e ⚡ acelera. Algumas bolas têm um especial próprio (💥 na galeria): com a barra em 100%, ele é ativado sozinho.</p><p>Se os rivais caírem juntos ou o tempo de 2 minutos acabar, é empate. Em Configurações dá para trocar o empate por tempo pela morte súbita.</p>');item('Voltar',home)}
 function search_(g){const i=document.createElement('input');i.id='nm';i.placeholder='Buscar bola';i.setAttribute('aria-label','Buscar bola');i.oninput=()=>{const q=i.value.trim().toLowerCase();[...g.children].forEach(e=>e.hidden=!e.querySelector('b').textContent.toLowerCase().includes(q))};menu.insertBefore(i,g)}
 function grid(title,fn,list){scr('<h2>'+title+'</h2><div class="grid"></div>');const g=menu.lastChild;[...T.keys()].sort((a,b)=>nm(a).localeCompare(nm(b),'pt-BR')).forEach(k=>{const t=T[k];if(list&&!list.includes(k))return;const e=item('<canvas width="160" height="160"></canvas><b>'+esc(t.nm||dn(t))+'</b><div class="hp"><i style="width:'+(t.hp||100)/1.8+'%"></i></div><small><i>“'+t.q+'”</i></small><small>Vida '+(t.hp||100)+' · '+wName(t.n)+'. '+t.d+'</small>',()=>fn&&fn(k),g);e.style.setProperty('--k',t.c);thumb(e.firstChild,k,0)})}
@@ -1011,7 +1017,6 @@ function hud(){const n=Math.max(2,bs.length,seats.length);p2.hidden=n<3;p3.hidde
 y.clearRect(0,0,60,60);y.beginPath();y.arc(30,30,27,0,7);y.fillStyle=b?T[b.k].c:'#8890b0';y.fill();y.lineWidth=5;y.strokeStyle=COL[fmt==3?i%2:i];[b0,b1,b2,b3][i].parentNode.parentNode.style.borderTopColor=COL[fmt==3?i%2:i];y.stroke();y.fillStyle='#fff';y.font='bold 30px sans-serif';y.textAlign='center';y.fillText(b?T[b.k].n[0]:'?',30,41);
 bar.parentNode.parentNode.querySelector('b').textContent=seats[i]?seats[i].name:'';bar.style.width=[g0,g1,g2,g3][i].style.width=pc+'%';bar.style.background=pc>50?'#3ddc84':pc>25?'#ffc233':'#ff4d5e';[n0,n1,n2,n3][i].textContent=b?nm(b.k)+' · '+Math.ceil(b.hp):'Sem bola'})}
 // sala
-function online(){scr('<h2>Jogar online</h2><p>Crie uma sala ou entre com o código.</p>');item('Criar sala',()=>connect(true)).className='go';const i=document.createElement('input');i.id='code';i.placeholder='Código da sala';i.maxLength=5;menu.append(i);item('Entrar na sala',()=>{const v=i.value.trim().toUpperCase();if(v.length==5)connect(false,v)});item('Testar conexão',test);item('Voltar',home)}
 function test(){scr('<h2>Teste de conexão</h2><p id="res">Testando...</p>');const out=menu.lastElementChild;item('Voltar',online);
 lib(()=>{bus.why='';const t='bxb5-teste-'+rid(),cl=bus.connect('',{});let done=false;const end=txt=>{if(done)return;done=true;cl.end();out.textContent=txt};
 cl.on('connect',()=>cl.subscribe(t,()=>{const a=Date.now(),other=bus.connect('',{});other.publish(t,'oi');cl.on('message',()=>{other.end();end('Tudo certo: o Supabase respondeu em '+(Date.now()-a)+' ms.')})}));
@@ -1025,20 +1030,35 @@ n.peer.on('error',e=>{if(net==n)fail(e.type=='peer-unavailable'?'Sala não encon
 n.peer.on('open',()=>{if(net!=n)return;if(host){lobby();then&&then();return}const con=n.con=n.peer.connect('bxb-'+code);con.on('open',()=>con.send({hello:prof.name}));con.on('data',m=>{if(net==n)fromHost(m)});con.on('close',()=>{if(net==n)fail('A sala foi fechada.')})});
 if(host)n.peer.on('connection',con=>{if(n.cons.length>=12)return con.close();n.cons.push(con);con.on('data',m=>{if(net==n)fromGuest(con,m)});con.on('close',()=>{if(net==n)gone(con)})});
 setTimeout(()=>{if(net==n&&(!n.peer.open||(!host&&!n.people.length)))fail('A sala não respondeu. Confira o código e a internet.')},15000)})}
+const h_=(tag,cls,parent,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;parent.append(e);return e};
+function online(){scr('<div class="on"><div class="onhero"><small>● AO VIVO</small><h2>Arena Online</h2><p>Chame a galera e veja as bolas brigarem.</p></div></div>');const w=menu.firstElementChild;
+const a=h_('section','card',w);h_('h3','',a,'Abrir uma sala');h_('p','',a,'Você escolhe as regras e compartilha o código.');item('Criar sala',()=>connect(true),a).className='go';
+const b=h_('section','card',w);h_('h3','',b,'Entrar com código');const i=h_('input','',b);i.id='code';i.placeholder='•••••';i.maxLength=5;i.autocomplete='off';i.setAttribute('aria-label','Código da sala');
+const go=item('Entrar na sala',()=>{const v=i.value.trim().toUpperCase();if(v.length==5)connect(false,v)},b);go.disabled=true;i.oninput=()=>go.disabled=i.value.trim().length!=5;i.onkeydown=e=>{if(e.key=='Enter')go.click()};
+const f=h_('div','duo',w);item('👥 Amigos',friends,f);item('📶 Testar conexão',test,f);item('Voltar',home,w)}
+function showLobby(d,my){state='menu';reset();scr('<div class="on"></div>');const w=menu.firstElementChild,me_=d.people[my]||{};
+const top=h_('div','onhero',w);h_('small','',top,'CÓDIGO DA SALA');const code=h_('div','code',top);[...net.code].forEach(c=>h_('b','',code,c));
+item('Copiar código',()=>{const no=()=>note('Anote o código: '+net.code);navigator.clipboard?navigator.clipboard.writeText(net.code).then(()=>note('Código copiado.'),no):no()},top);
+const n=SIZE[d.fmt],players=d.people.map((p,i)=>({...p,i})),inGame=players.filter(p=>p.r!='Espectador');
+const sec=h_('section','card',w);h_('h3','',sec,'Jogadores '+inGame.length+'/'+n);const slots=h_('div','slots',sec);
+const slotOf=p=>+(p.r.match(/Jogador (\d)/)||[0,0])[1]-1;
+for(let s=0;s<n;s++){const p=inGame.find(q=>slotOf(q)==s),col=COL[d.fmt==3?s%2:s],card=h_('div','slot'+(p?'':' vazio'),slots);card.style.borderColor=col;
+const av=h_('i','',card,p?p.n.slice(0,1).toUpperCase():'?');av.style.background=p?col:'transparent';h_('b','',card,p?p.n+(p.i==my?' (você)':''):'Vaga livre');h_('small','',card,(d.fmt==3?'Time '+TEAM[s%2]:'Jogador '+(s+1))+(p?'':' · vira CPU'));
+if(p&&net.host&&d.fmt==3&&p.i>0)item('Trocar time',()=>setTeam(net.people[p.i]),card)}
+const spec_=players.filter(p=>p.r=='Espectador');if(spec_.length)h_('p','',sec,'👀 Assistindo: '+spec_.map(p=>p.n).join(', '));
+const mine=h_('div','duo',sec);item(me_.watch?'🎮 Quero jogar':'👀 Só assistir',()=>{if(net.host){net.people[0].watch=!me_.watch;lobby()}else send({watch:!me_.watch})},mine);
+if(d.fmt==3&&!me_.watch)item('Meu time: '+(me_.tm==null?'auto':TEAM[me_.tm]),()=>net.host?setTeam(net.people[0]):send({team:1}),mine);
+const rules=h_('section','card',w);h_('h3','',rules,'Regras');
+if(net.host){h_('p','',rules,'Formato');const seg=h_('div','seg',rules);FM.forEach((v,i)=>{const e=item(v,()=>{fmt=i;lobby()},seg);if(i==fmt)e.className='on_'});
+const g=h_('div','duo',rules);item('Bolas: '+(draft?'3 por rodada':'todas'),()=>{draft=!draft;lobby()},g);item('Vitórias: '+best,()=>{best=best==5?1:best+2;lobby()},g);item('Itens: '+(cfg.items?'sim':'não'),()=>{cfg.items=cfg.items?0:1;save();lobby()},g)}
+else h_('p','',rules,FM[d.fmt]+' · vitórias para ganhar: '+d.best+' · esperando o dono começar…');
+if(prof.friends.length){const fr=h_('section','card',w);h_('h3','',fr,'Convidar amigos');presence();friendRows(invite,'Convidar');[...menu.querySelectorAll(':scope>.row')].forEach(r=>fr.append(r))}
+else h_('p','',w,'Adicione amigos no menu Amigos para convidar daqui.');
+const end_=h_('div','startbar',w);if(net.host)item('▶ Começar partida',()=>{net.spd=cfg.speed;start()},end_).className='go';item('Sair da sala',home,end_)}
 function role(p){const i=arrange(net.people.filter(q=>!q.watch)).indexOf(p);return p.watch||i<0?'Espectador':'Jogador '+(i+1)+(fmt==3?' · time '+TEAM[i%2]:'')}
 function setTeam(p){const t=p.tm==0?1:0;if(net.people.filter(q=>q!=p&&!q.watch&&q.tm==t).length>=2){if(p.con)send({full:t},p.con);else note('O time '+TEAM[t]+' já está cheio.');return}p.tm=t;lobby()}
 function info(){return{people:net.people.map(p=>({n:p.n,watch:p.watch,tm:p.tm,r:role(p)})),fmt,draft,best}}
 function lobby(){if(net.host){net.cons.forEach(c=>send({lobby:info(),you:net.people.findIndex(p=>p.con==c)},c));if(state!='menu'&&state!=null)return;showLobby(info(),0)}}
-function showLobby(d,my){state='menu';reset();scr('<h2>Sala '+esc(net.code)+'</h2><small>Servidor: Supabase</small><p>'+d.people.map(p=>esc(p.n)+': '+p.r).join('<br>')+'</p>');
-const watch=d.people[my]&&d.people[my].watch;
-item(watch?'Quero jogar':'Quero só assistir',()=>{if(net.host){net.people[0].watch=!watch;lobby()}else send({watch:!watch})});
-const meP=d.people[my]||{};
-if(d.fmt==3){if(!meP.watch)item('Meu time: '+(meP.tm==null?'automático':TEAM[meP.tm]),()=>net.host?setTeam(net.people[0]):send({team:1}));
-if(net.host)net.people.slice(1).forEach(p=>{if(!p.watch)item('Trocar time de '+esc(p.n),()=>setTeam(p))})}
-if(net.host){item('Formato: '+FM[fmt],()=>{fmt=(fmt+1)%4;lobby()});item('Bolas: '+(draft?'3 por rodada':'todas'),()=>{draft=!draft;lobby()});item('Vitórias para ganhar: '+best,()=>{best=best==5?1:best+2;lobby()});toggles(lobby);item('Começar partida',()=>{net.spd=cfg.speed;start()}).className='go'}
-else{const e=document.createElement('p');e.textContent=FM[d.fmt]+'. Vitórias para ganhar: '+d.best+'. Esperando o dono da sala começar.';menu.append(e)}
-if(prof.friends.length){const h=document.createElement('h2');h.textContent='Convidar amigos';menu.append(h);presence();friendRows(invite,'Convidar')}else{const e=document.createElement('p');e.textContent='Adicione amigos no menu Amigos para convidar por aqui.';menu.append(e)}
-item('Sair da sala',home)}
 function fromGuest(con,m){let p=net.people.find(q=>q.con==con);
 if(m.hello!=null){if(!p)net.people.push({n:String(m.hello).slice(0,16),con,watch:false});return lobby()}
 if(!p)return;const i=seats.findIndex(s=>s.con==con);
